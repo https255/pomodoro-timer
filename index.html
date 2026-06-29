@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Timer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --work-color: #e74c3c;
+    --work-bg: #fdf0ef;
+    --break-color: #27ae60;
+    --break-bg: #eafaf1;
+    --text: #2c3e50;
+    --text-light: #95a5a6;
+    --bg: #fafbfc;
+    --card: #ffffff;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    transition: background 0.5s;
+  }
+
+  body.working { background: var(--work-bg); }
+  body.breaking { background: var(--break-bg); }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .mode-label {
+    font-size: 0.9rem;
+    color: var(--text-light);
+    margin-bottom: 40px;
+    min-height: 1.2em;
+  }
+
+  .timer-container {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin-bottom: 40px;
+  }
+
+  .timer-ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .timer-ring-bg {
+    fill: none;
+    stroke: #ecf0f1;
+    stroke-width: 6;
+  }
+
+  .timer-ring-progress {
+    fill: none;
+    stroke: var(--work-color);
+    stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke 0.5s, stroke-dashoffset 0.3s linear;
+  }
+
+  body.breaking .timer-ring-progress {
+    stroke: var(--break-color);
+  }
+
+  .timer-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .timer-time {
+    font-size: 3.6rem;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .timer-seconds {
+    font-size: 1.2rem;
+    color: var(--text-light);
+    margin-top: 4px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  button {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 50px;
+    transition: all 0.2s;
+  }
+
+  button:active { transform: scale(0.96); }
+
+  .btn-primary {
+    background: var(--work-color);
+    color: white;
+    padding: 14px 40px;
+    font-size: 1rem;
+  }
+
+  body.breaking .btn-primary {
+    background: var(--break-color);
+  }
+
+  .btn-primary:hover { opacity: 0.9; }
+
+  .btn-secondary {
+    background: #ecf0f1;
+    color: var(--text);
+    padding: 14px 24px;
+  }
+
+  .btn-secondary:hover { background: #dfe6e9; }
+
+  .sessions {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .sessions-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .sessions-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-light);
+  }
+
+  .sessions-count {
+    font-size: 0.85rem;
+    color: var(--text-light);
+  }
+
+  .session-dots {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .session-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #ecf0f1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: white;
+    transition: all 0.3s;
+  }
+
+  .session-dot.completed {
+    background: var(--work-color);
+    animation: popIn 0.3s ease;
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.5); }
+    70% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+
+  .settings-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+    justify-content: center;
+  }
+
+  .setting {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px 16px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    min-width: 100px;
+  }
+
+  .setting-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-light);
+    margin-bottom: 6px;
+  }
+
+  .setting-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .setting-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    min-width: 28px;
+  }
+
+  .setting-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ecf0f1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    padding: 0;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .setting-btn:hover { background: #dfe6e9; }
+
+  .notification-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 12px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: white;
+    transform: translateY(-100%);
+    transition: transform 0.4s ease;
+    z-index: 100;
+  }
+
+  .notification-bar.show {
+    transform: translateY(0);
+  }
+
+  .notification-bar.work {
+    background: var(--work-color);
+  }
+
+  .notification-bar.break {
+    background: var(--break-color);
+  }
+</style>
+</head>
+<body>
+  <div class="notification-bar" id="notification"></div>
+
+  <h1>Pomodoro</h1>
+  <div class="mode-label" id="modeLabel">集中する準備はできましたか？</div>
+
+  <div class="settings-row">
+    <div class="setting">
+      <div class="setting-label">集中(分)</div>
+      <div class="setting-controls">
+        <button class="setting-btn" onclick="adjustTime('work', -5)">−</button>
+        <span class="setting-value" id="workSetting">25</span>
+        <button class="setting-btn" onclick="adjustTime('work', 5)">+</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div class="setting-label">休憩(分)</div>
+      <div class="setting-controls">
+        <button class="setting-btn" onclick="adjustTime('break', -1)">−</button>
+        <span class="setting-value" id="breakSetting">5</span>
+        <button class="setting-btn" onclick="adjustTime('break', 1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="timer-container">
+    <svg class="timer-ring" viewBox="0 0 280 280">
+      <circle class="timer-ring-bg" cx="140" cy="140" r="130"/>
+      <circle class="timer-ring-progress" id="progress" cx="140" cy="140" r="130"
+        stroke-dasharray="816.81" stroke-dashoffset="0"/>
+    </svg>
+    <div class="timer-display">
+      <div class="timer-time" id="timeDisplay">25:00</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-secondary" id="resetBtn" onclick="resetTimer()">リセット</button>
+    <button class="btn-primary" id="startBtn" onclick="toggleTimer()">スタート</button>
+    <button class="btn-secondary" id="skipBtn" onclick="skipPhase()">スキップ</button>
+  </div>
+
+  <div class="sessions">
+    <div class="sessions-header">
+      <span class="sessions-title">今日のセッション</span>
+      <span class="sessions-count" id="sessionCount">0 完了</span>
+    </div>
+    <div class="session-dots" id="sessionDots"></div>
+  </div>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 130;
+
+    let workMinutes = 25;
+    let breakMinutes = 5;
+    let totalSeconds = workMinutes * 60;
+    let remainingSeconds = totalSeconds;
+    let isRunning = false;
+    let isWorkPhase = true;
+    let interval = null;
+    let completedSessions = 0;
+
+    const progressEl = document.getElementById('progress');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const modeLabel = document.getElementById('modeLabel');
+    const sessionCount = document.getElementById('sessionCount');
+    const sessionDots = document.getElementById('sessionDots');
+    const notification = document.getElementById('notification');
+
+    progressEl.style.strokeDasharray = CIRCUMFERENCE;
+
+    function updateDisplay() {
+      const mins = Math.floor(remainingSeconds / 60);
+      const secs = remainingSeconds % 60;
+      timeDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const progress = 1 - (remainingSeconds / totalSeconds);
+      progressEl.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+
+      document.title = `${timeDisplay.textContent} - ${isWorkPhase ? '集中' : '休憩'} | Pomodoro`;
+    }
+
+    function toggleTimer() {
+      if (isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      isRunning = true;
+      startBtn.textContent = '一時停止';
+      document.body.className = isWorkPhase ? 'working' : 'breaking';
+      modeLabel.textContent = isWorkPhase ? '集中タイム' : '休憩タイム';
+
+      interval = setInterval(() => {
+        remainingSeconds--;
+        updateDisplay();
+
+        if (remainingSeconds <= 0) {
+          clearInterval(interval);
+          onPhaseComplete();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      clearInterval(interval);
+      startBtn.textContent = '再開';
+    }
+
+    function resetTimer() {
+      clearInterval(interval);
+      isRunning = false;
+      isWorkPhase = true;
+      totalSeconds = workMinutes * 60;
+      remainingSeconds = totalSeconds;
+      startBtn.textContent = 'スタート';
+      document.body.className = '';
+      modeLabel.textContent = '集中する準備はできましたか？';
+      updateDisplay();
+    }
+
+    function skipPhase() {
+      clearInterval(interval);
+      isRunning = false;
+      switchPhase();
+    }
+
+    function onPhaseComplete() {
+      if (isWorkPhase) {
+        completedSessions++;
+        addSessionDot();
+        showNotification('お疲れさまです！休憩しましょう', 'break');
+        playSound();
+      } else {
+        showNotification('休憩終了！集中モードに戻りましょう', 'work');
+        playSound();
+      }
+      switchPhase();
+    }
+
+    function switchPhase() {
+      isWorkPhase = !isWorkPhase;
+      totalSeconds = isWorkPhase ? workMinutes * 60 : breakMinutes * 60;
+      remainingSeconds = totalSeconds;
+      document.body.className = isWorkPhase ? 'working' : 'breaking';
+      modeLabel.textContent = isWorkPhase ? '集中タイム - スタートを押してください' : '休憩タイム - スタートを押してください';
+      startBtn.textContent = 'スタート';
+      updateDisplay();
+    }
+
+    function addSessionDot() {
+      const dot = document.createElement('div');
+      dot.className = 'session-dot completed';
+      dot.textContent = completedSessions;
+      sessionDots.appendChild(dot);
+      sessionCount.textContent = `${completedSessions} 完了`;
+    }
+
+    function showNotification(text, type) {
+      notification.textContent = text;
+      notification.className = `notification-bar ${type} show`;
+      setTimeout(() => {
+        notification.classList.remove('show');
+      }, 4000);
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Pomodoro Timer', { body: text });
+      }
+    }
+
+    function playSound() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.2 + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.2);
+        osc.stop(ctx.currentTime + i * 0.2 + 0.5);
+      });
+    }
+
+    function adjustTime(type, delta) {
+      if (isRunning) return;
+      if (type === 'work') {
+        workMinutes = Math.max(5, Math.min(60, workMinutes + delta));
+        document.getElementById('workSetting').textContent = workMinutes;
+        if (isWorkPhase) {
+          totalSeconds = workMinutes * 60;
+          remainingSeconds = totalSeconds;
+          updateDisplay();
+        }
+      } else {
+        breakMinutes = Math.max(1, Math.min(30, breakMinutes + delta));
+        document.getElementById('breakSetting').textContent = breakMinutes;
+        if (!isWorkPhase) {
+          totalSeconds = breakMinutes * 60;
+          remainingSeconds = totalSeconds;
+          updateDisplay();
+        }
+      }
+    }
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    updateDisplay();
+  </script>
+</body>
+</html>
