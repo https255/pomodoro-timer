@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="シンプルなポモドーロタイマー。集中と休憩のサイクルで生産性を高めましょう。">
 <title>Pomodoro Timer</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
@@ -279,26 +280,26 @@
 </style>
 </head>
 <body>
-  <div class="notification-bar" id="notification"></div>
+  <div class="notification-bar" id="notification" role="alert" aria-live="assertive"></div>
 
   <h1>Pomodoro</h1>
-  <div class="mode-label" id="modeLabel">集中する準備はできましたか？</div>
+  <div class="mode-label" id="modeLabel" aria-live="polite">集中する準備はできましたか？</div>
 
   <div class="settings-row">
     <div class="setting">
       <div class="setting-label">集中(分)</div>
       <div class="setting-controls">
-        <button class="setting-btn" onclick="adjustTime('work', -5)">−</button>
+        <button class="setting-btn" onclick="adjustTime('work', -5)" aria-label="集中時間を5分減らす">−</button>
         <span class="setting-value" id="workSetting">25</span>
-        <button class="setting-btn" onclick="adjustTime('work', 5)">+</button>
+        <button class="setting-btn" onclick="adjustTime('work', 5)" aria-label="集中時間を5分増やす">+</button>
       </div>
     </div>
     <div class="setting">
       <div class="setting-label">休憩(分)</div>
       <div class="setting-controls">
-        <button class="setting-btn" onclick="adjustTime('break', -1)">−</button>
+        <button class="setting-btn" onclick="adjustTime('break', -1)" aria-label="休憩時間を1分減らす">−</button>
         <span class="setting-value" id="breakSetting">5</span>
-        <button class="setting-btn" onclick="adjustTime('break', 1)">+</button>
+        <button class="setting-btn" onclick="adjustTime('break', 1)" aria-label="休憩時間を1分増やす">+</button>
       </div>
     </div>
   </div>
